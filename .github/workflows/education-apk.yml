@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - work/education-native-app-2026-12-19
+      - work/education-guest-preview-2026-12-19
     paths:
       - 'education_app/**'
       - '.github/workflows/education-apk.yml'
