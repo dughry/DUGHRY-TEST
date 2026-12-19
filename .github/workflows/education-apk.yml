@@ -1,0 +1,53 @@
+name: Build Education Native APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/education-native-app-2026-12-19
+    paths:
+      - 'education_app/**'
+      - '.github/workflows/education-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create native Android Flutter project
+        run: |
+          flutter create --platforms=android --org com.dughry --project-name education_social_app build_app
+          cp -R education_app/lib build_app/
+          cp education_app/pubspec.yaml build_app/pubspec.yaml
+          cd build_app
+          flutter pub get
+
+      - name: Set app display name
+        run: |
+          sed -i 's/android:label="education_social_app"/android:label="التربية الاجتماعية"/' build_app/android/app/src/main/AndroidManifest.xml
+
+      - name: Build release APK
+        run: |
+          cd build_app
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL=https://spgeybmfbxoswauxlboa.supabase.co \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: education-social-native-apk
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
