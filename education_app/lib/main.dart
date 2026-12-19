@@ -76,69 +76,97 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _register = false, _busy = false;
+  bool _busy = false;
   String? _error;
 
-  Future<void> _submit() async {
+  Future<void> _signInWithGoogle() async {
+    if (_busy) return;
     setState(() { _busy = true; _error = null; });
     try {
-      if (_register) {
-        final result = await _client.auth.signUp(email: _email.text.trim(), password: _password.text);
-        if (result.session == null && mounted) {
-          setState(() => _error = 'تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيده ثم سجّل الدخول.');
-        }
-      } else {
-        await _client.auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
-      }
+      await _client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: 'com.dughry.education_social_app://login-callback',
+        authScreenLaunchMode: LaunchMode.externalApplication,
+        queryParams: const {'prompt': 'select_account'},
+      );
     } on AuthException catch (e) {
-      setState(() => _error = e.message);
-    } catch (e) {
-      setState(() => _error = 'تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.');
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'تعذر بدء تسجيل الدخول باستخدام Google. تأكد من إعداد خدمة Google وحاول مرة أخرى.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    body: SafeArea(child: Center(child: SingleChildScrollView(
-      padding: const EdgeInsets.all(22),
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(height: 92, decoration: BoxDecoration(color: _charcoal, borderRadius: BorderRadius.circular(24)),
-            child: const Center(child: Icon(Icons.school_rounded, color: _gold, size: 48))),
-          const SizedBox(height: 20),
-          const Text('التربية الاجتماعية', textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: _charcoal)),
-          const SizedBox(height: 6),
-          Text(_register ? 'إنشاء حساب إدارة تعليمية' : 'تسجيل دخول الإدارة التعليمية',
-            textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
-          const SizedBox(height: 26),
-          TextField(controller: _email, keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'البريد الإلكتروني', prefixIcon: Icon(Icons.email_outlined))),
-          const SizedBox(height: 12),
-          TextField(controller: _password, obscureText: true,
-            decoration: const InputDecoration(labelText: 'كلمة المرور', prefixIcon: Icon(Icons.lock_outline))),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
-          ],
-          const SizedBox(height: 18),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _orange, padding: const EdgeInsets.symmetric(vertical: 15)),
-            onPressed: _busy ? null : _submit,
-            child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : Text(_register ? 'إنشاء الحساب' : 'دخول', style: const TextStyle(fontWeight: FontWeight.bold)),
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    height: 100,
+                    decoration: BoxDecoration(
+                      color: _charcoal,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: const Center(
+                      child: Icon(Icons.school_rounded, color: _gold, size: 52),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'التربية الاجتماعية',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: _charcoal),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'اضغط للمتابعة باستخدام حساب Google الموجود على هاتفك',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black54, height: 1.5),
+                  ),
+                  const SizedBox(height: 26),
+                  if (_error != null) ...[
+                    Text(_error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
+                    const SizedBox(height: 14),
+                  ],
+                  SizedBox(
+                    height: 54,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: _charcoal,
+                        side: const BorderSide(color: Color(0xFFDADCE0)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: _busy ? null : _signInWithGoogle,
+                      icon: _busy
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.g_mobiledata_rounded, size: 30, color: _orange),
+                      label: Text(
+                        _busy ? 'جاري فتح Google...' : 'الدخول باستخدام Google',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          TextButton(onPressed: _busy ? null : () => setState(() { _register = !_register; _error = null; }),
-            child: Text(_register ? 'لديك حساب بالفعل؟ سجّل الدخول' : 'إنشاء حساب الإدارة لأول مرة')),
-        ],
-      )),
-    ))),
-  ));
+        ),
+      ),
+    ),
+  );
 }
 
 class SchoolsPage extends StatefulWidget {
