@@ -1,0 +1,1 @@
+insert into education.case_categories (id, name_ar, description_ar, sort_order) values ('financial_support', 'التمويل والدعم', 'متابعة طلبات التمويل والمساعدات الاجتماعية', 0) on conflict (id) do update set name_ar=excluded.name_ar, description_ar=excluded.description_ar, sort_order=excluded.sort_order;
