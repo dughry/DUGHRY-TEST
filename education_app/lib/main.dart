@@ -76,26 +76,22 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _register = false, _busy = false;
+  bool _busy = false;
   String? _error;
 
-  Future<void> _submit() async {
+  Future<void> _enter() async {
     setState(() { _busy = true; _error = null; });
     try {
-      if (_register) {
-        final result = await _client.auth.signUp(email: _email.text.trim(), password: _password.text);
-        if (result.session == null && mounted) {
-          setState(() => _error = 'تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيده ثم سجّل الدخول.');
-        }
-      } else {
-        await _client.auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
-      }
+      await _client.auth.signInAnonymously();
     } on AuthException catch (e) {
-      setState(() => _error = e.message);
-    } catch (e) {
-      setState(() => _error = 'تعذر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.');
+      final message = e.message.toLowerCase();
+      setState(() {
+        _error = message.contains('anonymous') || message.contains('disabled')
+          ? 'الدخول التجريبي غير مفعّل على السيرفر بعد. حاول مرة أخرى بعد تفعيله.'
+          : 'تعذر الدخول الآن. حاول مرة أخرى.';
+      });
+    } catch (_) {
+      setState(() => _error = 'تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -108,33 +104,29 @@ class _LoginPageState extends State<LoginPage> {
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(height: 92, decoration: BoxDecoration(color: _charcoal, borderRadius: BorderRadius.circular(24)),
-            child: const Center(child: Icon(Icons.school_rounded, color: _gold, size: 48))),
-          const SizedBox(height: 20),
+          Container(height: 112, decoration: BoxDecoration(color: _charcoal, borderRadius: BorderRadius.circular(26)),
+            child: const Center(child: Icon(Icons.school_rounded, color: _gold, size: 58))),
+          const SizedBox(height: 24),
           const Text('التربية الاجتماعية', textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: _charcoal)),
-          const SizedBox(height: 6),
-          Text(_register ? 'إنشاء حساب إدارة تعليمية' : 'تسجيل دخول الإدارة التعليمية',
-            textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
-          const SizedBox(height: 26),
-          TextField(controller: _email, keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'البريد الإلكتروني', prefixIcon: Icon(Icons.email_outlined))),
-          const SizedBox(height: 12),
-          TextField(controller: _password, obscureText: true,
-            decoration: const InputDecoration(labelText: 'كلمة المرور', prefixIcon: Icon(Icons.lock_outline))),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: _charcoal)),
+          const SizedBox(height: 8),
+          const Text('مرحبًا بك', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 17, color: Colors.black54)),
+          const SizedBox(height: 30),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: _orange, padding: const EdgeInsets.symmetric(vertical: 17)),
+            onPressed: _busy ? null : _enter,
+            icon: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Icon(Icons.login_rounded),
+            label: Text(_busy ? 'جارٍ الدخول...' : 'دخول مباشر', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          ),
           if (_error != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(_error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.center),
           ],
-          const SizedBox(height: 18),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _orange, padding: const EdgeInsets.symmetric(vertical: 15)),
-            onPressed: _busy ? null : _submit,
-            child: _busy ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : Text(_register ? 'إنشاء الحساب' : 'دخول', style: const TextStyle(fontWeight: FontWeight.bold)),
-          ),
-          TextButton(onPressed: _busy ? null : () => setState(() { _register = !_register; _error = null; }),
-            child: Text(_register ? 'لديك حساب بالفعل؟ سجّل الدخول' : 'إنشاء حساب الإدارة لأول مرة')),
+          const SizedBox(height: 12),
+          const Text('نسخة تجريبية — لا تحتاج إلى تسجيل أو بريد إلكتروني',
+            textAlign: TextAlign.center, style: TextStyle(color: Colors.black45, fontSize: 12)),
         ],
       )),
     ))),
@@ -180,9 +172,7 @@ class _SchoolsPageState extends State<SchoolsPage> {
 
   @override
   Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-    appBar: AppBar(title: const Text('إدارة المدارس'), actions: [
-      IconButton(tooltip: 'تسجيل الخروج', onPressed: () => _client.auth.signOut(), icon: const Icon(Icons.logout))
-    ]),
+    appBar: AppBar(title: const Text('إدارة المدارس')),
     floatingActionButton: FloatingActionButton.extended(
       backgroundColor: _orange, foregroundColor: Colors.white, onPressed: _addSchool,
       icon: const Icon(Icons.add), label: const Text('إضافة مدرسة')),
