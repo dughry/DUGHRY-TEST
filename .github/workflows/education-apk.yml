@@ -1,64 +1,41 @@
 name: Build Education Native APK
-
 on:
   workflow_dispatch:
   push:
     branches:
       - work/education-native-app-2026-12-19
+      - work/education-complete-ui-2026-12-19
     paths:
       - 'education_app/**'
       - '.github/workflows/education-apk.yml'
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Create native Android Flutter project
         run: |
           flutter create --platforms=android --org com.dughry --project-name education_social_app build_app
           cp -R education_app/lib build_app/
           cp education_app/pubspec.yaml build_app/pubspec.yaml
-          python3 - <<'PY'
-          from pathlib import Path
-          manifest = Path("build_app/android/app/src/main/AndroidManifest.xml")
-          xml = manifest.read_text()
-          callback = """            <intent-filter>
-                          <action android:name="android.intent.action.VIEW" />
-                          <category android:name="android.intent.category.DEFAULT" />
-                          <category android:name="android.intent.category.BROWSABLE" />
-                          <data android:scheme="com.dughry.education_social_app" android:host="login-callback" />
-                      </intent-filter>
-          """
-          if "com.dughry.education_social_app" not in xml:
-              xml = xml.replace("</activity>", callback + chr(10) + "        </activity>", 1)
-              manifest.write_text(xml)
-          PY
           cd build_app
           flutter pub get
-
       - name: Set app display name
         run: |
           sed -i 's/android:label="education_social_app"/android:label="التربية الاجتماعية"/' build_app/android/app/src/main/AndroidManifest.xml
-
-      - name: Build release APK
+      - name: Analyze and build release APK
         run: |
           cd build_app
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL=https://spgeybmfbxoswauxlboa.supabase.co \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT
-
+          flutter analyze
+          flutter build apk --release
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
