@@ -30,6 +30,21 @@ jobs:
           flutter create --platforms=android --org com.dughry --project-name education_social_app build_app
           cp -R education_app/lib build_app/
           cp education_app/pubspec.yaml build_app/pubspec.yaml
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("build_app/android/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          callback = """            <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.dughry.education_social_app" android:host="login-callback" />
+                      </intent-filter>
+          """
+          if "com.dughry.education_social_app" not in xml:
+              xml = xml.replace("</activity>", callback + "\\n        </activity>", 1)
+              manifest.write_text(xml)
+          PY
           cd build_app
           flutter pub get
 
