@@ -16,7 +16,7 @@ Future<void> main() async {
   }
   await Supabase.initialize(
     url: _supabaseUrl,
-    publishableKey: _supabaseKey,
+    anonKey: _supabaseKey,
     postgrestOptions: const PostgrestClientOptions(schema: 'education'),
   );
   runApp(const EducationApp());
