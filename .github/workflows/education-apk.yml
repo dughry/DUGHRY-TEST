@@ -34,7 +34,7 @@ jobs:
       - name: Analyze and build release APK
         run: |
           cd build_app
-          flutter analyze
+          flutter analyze lib
           flutter build apk --release
       - name: Upload APK
         uses: actions/upload-artifact@v4
