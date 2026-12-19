@@ -10,15 +10,6 @@ const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) {
-    runApp(const SetupErrorApp());
-    return;
-  }
-  await Supabase.initialize(
-    url: _supabaseUrl,
-    anonKey: _supabaseKey,
-    postgrestOptions: const PostgrestClientOptions(schema: 'education'),
-  );
   runApp(const EducationApp());
 }
 
@@ -51,11 +42,153 @@ class EducationApp extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     ),
-    home: const AuthGate(),
+    home: const PreviewHomePage(),
   );
 }
 
 final _client = Supabase.instance.client;
+
+
+class PreviewHomePage extends StatelessWidget {
+  const PreviewHomePage({super.key});
+
+  static const _sections = [
+    ('التمويل والدعم', Icons.volunteer_activism_rounded, 'متابعة طلبات الدعم والمساعدات المالية'),
+    ('رعاية الأيتام', Icons.child_care_rounded, 'ملفات الأيتام وأوجه الرعاية المقدمة'),
+    ('الدمج', Icons.diversity_3_rounded, 'متابعة حالات الدمج والخدمات التعليمية'),
+    ('الفئات المعفاة', Icons.assignment_turned_in_rounded, 'تسجيل ومراجعة حالات الإعفاء'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('التربية الاجتماعية'),
+        actions: const [Padding(padding: EdgeInsets.symmetric(horizontal: 14), child: Icon(Icons.school_rounded, color: _gold))],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(color: _charcoal, borderRadius: BorderRadius.circular(22)),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.account_balance_rounded, color: _gold, size: 38),
+              SizedBox(height: 12),
+              Text('إدارة التربية الاجتماعية', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+              SizedBox(height: 7),
+              Text('إدارة المدارس ومتابعة ملفات الطلاب في الأقسام الأربعة.', style: TextStyle(color: Colors.white70, height: 1.5)),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          const Text('المدارس', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _charcoal)),
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(14),
+              leading: const CircleAvatar(backgroundColor: Color(0xFFFFE8D6), child: Icon(Icons.school, color: _orange)),
+              title: const Text('مدرسة تجريبية للمعاينة', style: TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: const Text('المنيا • اضغط لاستعراض الأقسام'),
+              trailing: const Icon(Icons.arrow_back_ios_new, size: 17),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PreviewSchoolPage())),
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Text('الأقسام الرئيسية', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _charcoal)),
+          const SizedBox(height: 10),
+          ..._sections.map((s) => Card(
+            margin: const EdgeInsets.only(bottom: 9),
+            child: ListTile(
+              leading: CircleAvatar(backgroundColor: const Color(0xFFFFE8D6), child: Icon(s.$2, color: _orange)),
+              title: Text(s.$1, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(s.$3),
+              trailing: const Icon(Icons.chevron_left),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PreviewSectionPage(title: s.$1, description: s.$3, icon: s.$2))),
+            ),
+          )),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFFFF2E8), borderRadius: BorderRadius.circular(14)),
+            child: const Text('وضع المعاينة: يمكنك استعراض شكل التطبيق والأقسام بدون تسجيل. البيانات المعروضة تجريبية ولا تُحفظ في قاعدة البيانات.', style: TextStyle(height: 1.5)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class PreviewSchoolPage extends StatelessWidget {
+  const PreviewSchoolPage({super.key});
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('ملف المدرسة')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('مدرسة تجريبية للمعاينة', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              SizedBox(height: 5),
+              Text('المنيا • بيانات عرض توضيحي'),
+            ]),
+          ),
+          const SizedBox(height: 14),
+          ...PreviewHomePage._sections.map((s) => Card(
+            child: ListTile(
+              leading: CircleAvatar(backgroundColor: const Color(0xFFFFE8D6), child: Icon(s.$2, color: _orange)),
+              title: Text(s.$1, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(s.$3),
+              trailing: const Icon(Icons.arrow_back_ios_new, size: 16),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PreviewSectionPage(title: s.$1, description: s.$3, icon: s.$2))),
+            ),
+          )),
+        ],
+      ),
+    ),
+  );
+}
+
+class PreviewSectionPage extends StatelessWidget {
+  final String title;
+  final String description;
+  final IconData icon;
+  const PreviewSectionPage({super.key, required this.title, required this.description, required this.icon});
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: _charcoal, borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              Icon(icon, color: _gold, size: 34),
+              const SizedBox(width: 12),
+              Expanded(child: Text(description, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.5))),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          const Text('نماذج توضيحية', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Card(child: ListTile(leading: Icon(Icons.folder_open, color: _orange), title: Text('ملف حالة طالب تجريبي'), subtitle: Text('نموذج استعراض فقط'))),
+          const Card(child: ListTile(leading: Icon(Icons.description_outlined, color: _orange), title: Text('بيانات الحالة'), subtitle: Text('الاسم • الصف الدراسي • الفصل • بيانات ولي الأمر'))),
+          const Card(child: ListTile(leading: Icon(Icons.note_alt_outlined, color: _orange), title: Text('الملاحظات والمتابعة'), subtitle: Text('عرض توضيحي لسجل المتابعة'))),
+          const SizedBox(height: 12),
+          const Text('هذه شاشة معاينة؛ لن يتم حفظ أو تعديل بيانات فعلية حتى تفعيل تسجيل الدخول لاحقًا.', style: TextStyle(color: Colors.black54, height: 1.5)),
+        ],
+      ),
+    ),
+  );
+}
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
