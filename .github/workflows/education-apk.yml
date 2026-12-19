@@ -42,7 +42,7 @@ jobs:
                       </intent-filter>
           """
           if "com.dughry.education_social_app" not in xml:
-              xml = xml.replace("</activity>", callback + "\\n        </activity>", 1)
+              xml = xml.replace("</activity>", callback + chr(10) + "        </activity>", 1)
               manifest.write_text(xml)
           PY
           cd build_app
